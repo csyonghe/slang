@@ -106,13 +106,40 @@ int useStatic(IMaker makerParam)
     var found = getMaker().find(12);
     let productOfLocal = localMaker.make(13);
 
+    // The initial value has such a type through a type alias.
+    typealias LocalProduct = localMaker.Product;
+    LocalProduct productOfAlias = localMaker.make(14);
+    static var sProductOfAlias = productOfAlias;
+//CHECK:       ^^^^^^^^^^^^^^^ E30626
+//CHECK:       ^^^^^^^^^^^^^^^ the type depends on the concrete type of a value of type 'IMaker'
+
     return sProduct.getId() + sProductOfParam.getId() + sProductOfLocal.getId() + sId +
-           product.getId() + productOfLocal.getId();
+           product.getId() + productOfLocal.getId() + sProductOfAlias.getId();
 }
 
 int useStaticOfGeneric<T : IMaker>(T maker)
 {
     // The type `T.Product` depends on a generic parameter, not on a value.
-    static let sProduct = maker.make(14);
+    static let sProduct = maker.make(15);
     return sProduct.getId();
+}
+
+struct Wide<A, B, C, D, E, F, G, H>
+{
+}
+
+Wide<T, T, T, T, T, T, T, T> widen<T>(T value)
+{
+    Wide<T, T, T, T, T, T, T, T> wide;
+    return wide;
+}
+
+int useStaticOfWideType()
+{
+    // The type of `sWide` nests `Wide` 13 times, and each `Wide` refers to the type inside it
+    // through 8 arguments, so the type refers to `int` along 8^13 paths. The checker visits
+    // each of these types only once when it looks for a value of an interface type.
+    static let sWide =
+        widen(widen(widen(widen(widen(widen(widen(widen(widen(widen(widen(widen(widen(16)))))))))))));
+    return 0;
 }

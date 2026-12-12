@@ -2746,9 +2746,11 @@ void SemanticsDeclHeaderVisitor::checkPushConstantBufferType(VarDeclBase* varDec
 
 /// Return an `ExtractExistentialType` that `val` refers to, or null if `val` refers to none.
 /// Such a type stands for the concrete type inside a value of an interface type.
-static ExtractExistentialType* findOpenedExistentialType(Val* val)
+static ExtractExistentialType* findOpenedExistentialType(Val* val, HashSet<Val*>& ioVisitedVals)
 {
-    if (!val)
+    // A `Val` can refer to another one through many operands, as `Pair<T, T>` refers to `T`
+    // twice, so we search each `Val` only once.
+    if (!val || !ioVisitedVals.add(val))
         return nullptr;
     if (auto openedType = as<ExtractExistentialType>(val))
         return openedType;
@@ -2756,7 +2758,7 @@ static ExtractExistentialType* findOpenedExistentialType(Val* val)
     {
         if (val->m_operands[i].kind != ValNodeOperandKind::ValNode)
             continue;
-        if (auto openedType = findOpenedExistentialType(val->getOperand(i)))
+        if (auto openedType = findOpenedExistentialType(val->getOperand(i), ioVisitedVals))
             return openedType;
     }
     return nullptr;
@@ -2818,7 +2820,8 @@ void SemanticsDeclHeaderVisitor::deriveVarTypeFromInitExpr(VarDeclBase* varDecl)
         isLocalVar(varDecl) && !varDecl->hasModifier<HLSLStaticModifier>();
     if (!isNonStaticLocalVar)
     {
-        if (auto openedType = findOpenedExistentialType(varDecl->type.type))
+        HashSet<Val*> visitedVals;
+        if (auto openedType = findOpenedExistentialType(varDecl->type.type, visitedVals))
         {
             getSink()->diagnose(Diagnostics::InferredVarTypeDependsOnInterfaceValue{
                 .interfaceType = openedType->getOriginalInterfaceType(),

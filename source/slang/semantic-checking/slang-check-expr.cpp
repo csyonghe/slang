@@ -50,6 +50,10 @@ void SemanticsContext::ExprLocalScope::addBinding(LetExpr* binding)
     {
         SLANG_ASSERT(m_outerMostBinding);
 
+        // The inner-most binding has no body until the scope wraps an expression, and the
+        // scope takes no binding after that.
+        SLANG_ASSERT(!m_innerMostBinding->body);
+
         // If we already have bindings, then `binding`
         // will become the new inner-most binding.
         //
@@ -69,6 +73,9 @@ Expr* SemanticsContext::ExprLocalScope::wrapWithBindings(Expr* expr)
 {
     if (!m_outerMostBinding)
         return expr;
+
+    // A scope wraps only one expression, so the inner-most binding has no body yet.
+    SLANG_ASSERT(!m_innerMostBinding->body);
 
     for (auto binding = m_outerMostBinding; binding; binding = as<LetExpr>(binding->body))
         binding->type = expr->type;

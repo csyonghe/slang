@@ -1666,7 +1666,8 @@ public:
         void addBinding(LetExpr* binding);
 
         /// Return `expr`, an expression checked in this scope, wrapped in the bindings of the
-        /// scope, or `expr` itself if the scope has none.
+        /// scope, or `expr` itself if the scope has none. A scope wraps only one expression, and
+        /// takes no binding after that.
         Expr* wrapWithBindings(Expr* expr);
 
         /// Return the expression inside the bindings that wrap `expr`, an expression checked in
